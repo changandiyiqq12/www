@@ -187,9 +187,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'id' => $request_data['id'],
                         'data' => [] // 状态查询不需要特定数据
                     ];
-                    
-                    // 调用ZMQ请求函数查询状态
-                    $result = sendZmqRequest($status_request);
+
+                    // 调用ZMQ请求函数查询状态（工厂测试相关使用factory端口）
+                    $port_type = (strpos($request_data['id'], 'factory_test') === 0) ? 'factory' : 'test';
+                    $result = sendZmqRequest($status_request, $port_type);
                     
                     // 根据不同的id返回不同的默认响应
                     if ($request_data['id'] === 'factory_test_terminating_registor') {
@@ -280,7 +281,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
                 // 调用ZMQ请求函数处理JSON格式请求
                 log_request('info', "调用sendZmqRequest函数处理ZMQ请求");
-                $result = sendZmqRequest($request_data);
+
+                // 生产调试页面使用factory端口(5593)，其它使用test端口(5595)
+                $port_type = 'test'; // 默认使用test端口
+                if (isset($request_data['id']) &&
+                    (strpos($request_data['id'], 'factory_test') === 0 || $request_data['id'] === 'factory_test_switch')) {
+                    $port_type = 'factory'; // 工厂测试相关请求使用factory端口
+                }
+
+                $result = sendZmqRequest($request_data, $port_type);
                 
                 // 验证结果是否为数组
                 if (is_array($result)) {
@@ -347,8 +356,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                     }
                     
-                    // 发送ZMQ请求
-                    $zmq_result = sendZmqRequest($post_data);
+                    // 发送ZMQ请求（工厂测试相关使用factory端口）
+                    $port_type = (isset($post_data['id']) && strpos($post_data['id'], 'factory_test') === 0) ? 'factory' : 'test';
+                    $zmq_result = sendZmqRequest($post_data, $port_type);
                     
                     // 构建响应 - 即使ZMQ返回失败也确保格式一致
                     $response = [
@@ -399,8 +409,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     
                     // 移除自动回复逻辑，所有请求都需要通过ZMQ处理
                     // 包括状态查询请求
-                    
-                    $result = sendZmqRequest($json_request);
+
+                    // factory_test_switch 使用factory端口
+                    $result = sendZmqRequest($json_request, 'factory');
                     
                     // 构建响应 - 即使ZMQ返回失败也确保格式一致
                     $response = [

@@ -15,14 +15,14 @@ define('RECV_TIMEOUT', 3000); // 接收超时（3秒，避免CPU空转）
 define('RECONNECT_INTERVAL', 2000); // 重连间隔（2秒，适应嵌入式网络）
 define('LOG_DIR', dirname(__FILE__) . '/logs'); // 日志目录
 define('NO_MSG_TIMEOUT', 10000); // 10秒无消息超时
-define('LOG_ERROR_TO_CONSOLE', false); // 打印错误到控制台
-define('LOG_ERROR_TO_FILE', false); // 记录错误到日志文件
+define('LOG_ERROR_TO_CONSOLE', true); // 打印错误到控制台
+define('LOG_ERROR_TO_FILE', true); // 记录错误到日志文件
 define('IO_THREAD_WAIT', 200000); // 补充缺失常量：IO线程等待时间（微秒）
 define('MSG_DELAY', 0); // 补充缺失常量：消息处理延迟（微秒，0.5秒）
 
 // 日志控制宏定义（核心新增：默认关闭非错误日志）
-define('ENABLE_STEP_LOG', false); // 是否打印步骤日志（[消息XXX] 这类，默认关闭）
-define('ENABLE_BUSINESS_LOG', false); // 是否打印业务日志（主题/消息/更新结果，默认关闭）
+define('ENABLE_STEP_LOG', true); // 是否打印步骤日志（[消息XXX] 这类，默认关闭）
+define('ENABLE_BUSINESS_LOG', true); // 是否打印业务日志（主题/消息/更新结果，默认关闭）
 // --------------------------------------------------------------------------------
 
 // 接口类型映射（严格匹配用户要求）

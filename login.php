@@ -34,9 +34,19 @@
 // 启动会话
 session_start();
 
-// 简单的硬编码用户名和密码（生产环境中应该使用数据库和加密）
+// 从配置文件读取密码，默认为 Root@123#
+$password_config_file = __DIR__ . '/config/password.json';
+$valid_password = 'Root@123#'; // 默认密码
+
+if (file_exists($password_config_file)) {
+    $password_config = json_decode(file_get_contents($password_config_file), true);
+    if (isset($password_config['password']) && !empty($password_config['password'])) {
+        $valid_password = $password_config['password'];
+    }
+}
+
+// 简单的硬编码用户名（密码从配置文件读取）
 $valid_username = "admin";
-$valid_password = "Root@123#";
 
 // 错误信息变量
 $error_message = "";
@@ -66,7 +76,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <!DOCTYPE html>
 <html>
 <head>
-    <title>BL-IBOX自动驾驶交互管理器 - 登录</title>
+    <title>BL-IBOX自动驾驶交互控制器 - 登录</title>
     <meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
     <meta charset="UTF-8">
     <link rel="stylesheet" type="text/css" href="css/fonts-min.css">
@@ -188,7 +198,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <body>
     <div class="login-container">
         <div class="login-title">
-            <h2>BL-IBOX自动驾驶交互管理器</h2>
+            <h2>BL-IBOX自动驾驶交互控制器</h2>
             <h2>WEB管理平台</h2>
         </div>
         

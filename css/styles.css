@@ -180,7 +180,7 @@ button.menu-item {
 /* 内容区域 */
 .content {
     flex: 1;
-    padding: 2rem;
+    padding: 1rem 1.5rem;
     overflow-y: auto;
     background-color: #f9fafb;
 }

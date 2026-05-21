@@ -1,7 +1,7 @@
 <?php
 /**
- * 获取摄像头RTMP路径
- * 读取/root/camera/json/目录下的摄像头配置文件，解析rtmpPath
+ * 获取摄像头WebRTC路径
+ * 读取/root/camera/json/目录下的摄像头配置文件，解析webrtcPath
  */
 
 // 设置响应头
@@ -11,7 +11,7 @@ header('Content-Type: application/json');
 $camera_json_path = '/root/camera/json/';
 
 // 日志文件路径（Windows兼容）
-$log_file = dirname(__FILE__) . '/logs/camera_rtmp_paths.log';
+$log_file = dirname(__FILE__) . '/logs/camera_webrtc_paths.log';
 $camera_config_log = dirname(__FILE__) . '/logs/camera_config_details.log';
 
 // 确保日志目录存在
@@ -44,7 +44,7 @@ function log_camera_config($camera_paths, $client_timestamp) {
     $log_content = "==========================================\n";
     $log_content .= "[服务器时间] $server_timestamp\n";
     $log_content .= "[客户端时间] $client_timestamp\n";
-    $log_content .= "摄像头RTMP路径配置:\n";
+    $log_content .= "摄像头WebRTC路径配置:\n";
     
     // 摄像头标签映射
     $camera_labels = [
@@ -56,9 +56,9 @@ function log_camera_config($camera_paths, $client_timestamp) {
         'ahd6' => '行车环视'
     ];
     
-    foreach ($camera_paths as $camera_id => $rtmp_path) {
+    foreach ($camera_paths as $camera_id => $webrtc_path) {
         $label = isset($camera_labels[$camera_id]) ? $camera_labels[$camera_id] : $camera_id;
-        $log_content .= "  - $label ($camera_id): $rtmp_path\n";
+        $log_content .= "  - $label ($camera_id): $webrtc_path\n";
     }
     
     $log_content .= "==========================================\n\n";
@@ -69,10 +69,10 @@ function log_camera_config($camera_paths, $client_timestamp) {
 }
 
 /**
- * 获取所有摄像头的RTMP路径
- * @return array 摄像头RTMP路径数组
+ * 获取所有摄像头的WebRTC路径
+ * @return array 摄像头WebRTC路径数组
  */
-function get_all_camera_rtmp_paths() {
+function get_all_camera_webrtc_paths() {
     // 摄像头设备文件映射 - 优先使用Linux路径，不存在则使用Windows模拟路径
     $linuxBasePath = '/root/camera/json/camera_device';
     $windowsBasePath = './camera_configs/camera_device';
@@ -90,23 +90,23 @@ function get_all_camera_rtmp_paths() {
         'ahd6' => ($useLinuxPath ? $linuxBasePath : $windowsBasePath) . '5' . $extension
     ];
     
-    $camera_rtmp_paths = [];
+    $camera_webrtc_paths = [];
     
     // 遍历所有摄像头文件
     foreach ($camera_files as $camera_id => $file_name) {
         $full_path = $file_name;
-        $camera_rtmp_paths[$camera_id] = get_camera_rtmp_path($full_path);
+        $camera_webrtc_paths[$camera_id] = get_camera_webrtc_path($full_path);
     }
     
-    return $camera_rtmp_paths;
+    return $camera_webrtc_paths;
 }
 
 /**
- * 从单个摄像头配置文件中获取RTMP路径
+ * 从单个摄像头配置文件中获取WebRTC路径
  * @param string $file_path 配置文件路径
- * @return string|false RTMP路径或false（如果读取失败）
+ * @return string|false WebRTC路径或false（如果读取失败）
  */
-function get_camera_rtmp_path($file_path) {
+function get_camera_webrtc_path($file_path) {
     // 检查文件是否存在
     if (!file_exists($file_path)) {
         $error_msg = "摄像头配置文件不存在: $file_path";
@@ -148,17 +148,23 @@ function get_camera_rtmp_path($file_path) {
         return false;
     }
     
-    // 检查是否包含rtmpPath字段
-    if (isset($json_data['rtmpPath'])) {
+    // 检查是否包含webrtcPath字段，如果不存在则尝试rtmpPath作为兼容
+    if (isset($json_data['webrtcPath'])) {
         // 记录成功日志
         global $log_file;
         $timestamp = date('Y-m-d H:i:s');
         file_put_contents($log_file, "[$timestamp] 成功读取摄像头配置: $file_path\n", FILE_APPEND);
         
-        return $json_data['rtmpPath'];
+        return $json_data['webrtcPath'];
+    } elseif (isset($json_data['rtmpPath'])) {
+        // 兼容处理：如果webrtcPath不存在，使用rtmpPath并转换为webrtc协议
+        $rtmp_path = $json_data['rtmpPath'];
+        // 将rtmp://转换为webrtc://
+        $webrtc_path = str_replace('rtmp://', 'webrtc://', $rtmp_path);
+        return $webrtc_path;
     }
     
-    $error_msg = "摄像头配置文件中未找到rtmpPath字段: $file_path";
+    $error_msg = "摄像头配置文件中未找到webrtcPath或rtmpPath字段: $file_path";
     error_log($error_msg);
     
     // 写入文件日志
@@ -209,21 +215,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // 处理GET请求（获取摄像头路径）
 if ($_SERVER['REQUEST_METHOD'] === 'GET' || basename($_SERVER['PHP_SELF']) === basename(__FILE__)) {
     try {
-        log_operation("接收到获取摄像头RTMP路径的请求");
-        // 获取所有摄像头RTMP路径
-        $rtmp_paths = get_all_camera_rtmp_paths();
+        log_operation("接收到获取摄像头WebRTC路径的请求");
+        // 获取所有摄像头WebRTC路径
+        $webrtc_paths = get_all_camera_webrtc_paths();
         
         // 记录日志
-        log_operation("成功获取摄像头RTMP路径: 共" . count($rtmp_paths) . "个摄像头");
+        log_operation("成功获取摄像头WebRTC路径: 共" . count($webrtc_paths) . "个摄像头");
         
         // 返回JSON响应
         echo json_encode([
             'success' => true,
-            'data' => $rtmp_paths,
+            'data' => $webrtc_paths,
             'timestamp' => time()
         ]);
     } catch (Exception $e) {
-        $error_msg = "获取摄像头RTMP路径失败: " . $e->getMessage();
+        $error_msg = "获取摄像头WebRTC路径失败: " . $e->getMessage();
         log_operation($error_msg);
         
         echo json_encode([
